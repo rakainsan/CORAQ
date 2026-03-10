@@ -17,6 +17,9 @@ Route::prefix('v1')->group(function () {
     // Simpan data sensor baru
     Route::post('sensor-data', [SensorDataController::class, 'storeReading']);
 
+    // Data tren grafik (Harian, Mingguan, Bulanan)
+    Route::get('sensor-trend', [SensorDataController::class, 'getTrendData']);
+
     // Data historis sensor
     Route::get('sensor-history', [HistoryController::class, 'getSensorHistory']);
 

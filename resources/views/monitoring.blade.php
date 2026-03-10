@@ -55,7 +55,7 @@
                                 @endif
                             </span>
                         </p>
-                        <div class="mt-4 h-32">
+                        <div class="mt-4 h-64 relative">
                             <canvas id="chart-sensor-{{ $sensor->id }}"></canvas>
                         </div>
                     </div>
@@ -79,18 +79,45 @@
                                 @endif
                             </span>
                         </p>
-                        <div class="mt-4 h-32">
+                        <div class="mt-4 h-64 relative">
                             <canvas id="chart-sensor-{{ $sensor->id }}"></canvas>
                         </div>
                     </div>
                 @endforeach
             </div>
         </section>
-    
+        <section class="mb-12">
+            <div class="bg-white shadow-md p-6 rounded-xl">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-teal-600">Grafik Tren Sensor</h2>
+                    <div class="flex flex-col sm:flex-row gap-2 mt-2 md:mt-0">
+                        <select id="chartFilter" class="border rounded-md px-4 py-2 font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 border-gray-300">
+                            <option value="weekly">7 Hari Terakhir</option>
+                            <option value="monthly">30 Hari Terakhir</option>
+                            <option value="yearly">1 Tahun Terakhir</option>
+                            <option value="custom">Rentang Kustom</option>
+                        </select>
+                        
+                        <div id="customDateContainer" class="hidden flex flex-col sm:flex-row gap-2 items-center">
+                            <input type="date" id="customStartDate" class="border rounded-md px-3 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <span class="text-sm text-gray-500">-</span>
+                            <input type="date" id="customEndDate" class="border rounded-md px-3 py-1 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <button id="applyCustomDate" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded-md text-sm">Terapkan</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-full relative" style="height: 450px;">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
 @endsection
 
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.0/dist/chartjs-plugin-annotation.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 $(document).ready(function() {
@@ -105,11 +132,24 @@ let mainChart = null;
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
     initMiniCharts();
-    //initMainChart();
+    initMainChart();
     fetchAndUpdate();
+    fetchTrendData(); // initial fetch untuk chart tren
+    
+    // Auto-refresh data mini chart & nilai realtime tiap 5 detik
     setInterval(fetchAndUpdate, 5000);
 
-    document.getElementById('chartRange').addEventListener('change', updateMainChart);
+    // Refresh chart tren kalau filter diganti
+    document.getElementById('chartFilter').addEventListener('change', function(e) {
+        if (e.target.value === 'custom') {
+            document.getElementById('customDateContainer').classList.remove('hidden');
+        } else {
+            document.getElementById('customDateContainer').classList.add('hidden');
+            fetchTrendData();
+        }
+    });
+
+    document.getElementById('applyCustomDate').addEventListener('click', fetchTrendData);
 });
 
 // ==================== INIT MINI CHARTS ====================
@@ -123,10 +163,41 @@ function initMiniCharts() {
         let readings = (sensor.readings || []).slice(-10);
         let values = readings.map(r => r.value ?? r);
 
-       let labels = readings.map(r => {
-    let date = new Date(r.created_at);
-    return date.toLocaleTimeString();
-});
+        let labels = readings.map(r => {
+            let date = new Date(r.created_at);
+            return date.toLocaleTimeString();
+        });
+
+        // Tentukan Limit Threshold Berdasarkan Tipe Sensor
+        let chartAnnotations = {};
+        const sType = sensor.type ? sensor.type.toLowerCase() : '';
+
+        if (sType === 'ph') {
+            chartAnnotations.minLine = {
+                type: 'line', yMin: 6, yMax: 6,
+                borderColor: 'rgb(234, 179, 8)', borderWidth: 2, borderDash: [5, 5],
+                label: { display: true, content: 'Batas Aman Min (6)', position: 'end', backgroundColor: 'rgba(234, 179, 8, 0.8)', font: { size: 10 } }
+            };
+            chartAnnotations.maxLine = {
+                type: 'line', yMin: 9, yMax: 9,
+                borderColor: 'rgb(220, 38, 38)', borderWidth: 2, borderDash: [5, 5],
+                label: { display: true, content: 'Batas Bahaya (9)', position: 'end', backgroundColor: 'rgba(220, 38, 38, 0.8)', font: { size: 10 } }
+            };
+        } 
+        else if (sType === 'temperature' || sType === 'suhu') {
+            chartAnnotations.maxLine = {
+                type: 'line', yMin: 31, yMax: 31,
+                borderColor: 'rgb(220, 38, 38)', borderWidth: 2, borderDash: [5, 5],
+                label: { display: true, content: 'Batas Panas (31°C)', position: 'end', backgroundColor: 'rgba(220, 38, 38, 0.8)', font: { size: 10 } }
+            };
+        } 
+        else if (sType === 'turbidity' || sType === 'ntu' || sType === 'kekeruhan') {
+            chartAnnotations.maxLine = {
+                type: 'line', yMin: 5, yMax: 5,
+                borderColor: 'rgb(220, 38, 38)', borderWidth: 2, borderDash: [5, 5],
+                label: { display: true, content: 'Batas Keruh (5 NTU)', position: 'end', backgroundColor: 'rgba(220, 38, 38, 0.8)', font: { size: 10 } }
+            };
+        }
 
         sensorCharts[sensor.id] = new Chart(ctx, {
             type: 'line',
@@ -144,8 +215,20 @@ function initMiniCharts() {
             },
             options: {
                 responsive: true,
-                scales: { y: { beginAtZero: false } },
-                plugins: { legend: { display: false } }
+                scales: { 
+                    y: { 
+                        beginAtZero: false,
+                        // Pastikan skala grafik selalu bisa menampilkan garis batas
+                        suggestedMin: (sType === 'ph') ? 5 : 0, 
+                        suggestedMax: (sType === 'ph') ? 10 : (sType === 'turbidity' || sType === 'ntu') ? 8 : (sType === 'temperature') ? 35 : undefined
+                    } 
+                },
+                plugins: { 
+                    legend: { display: false },
+                    annotation: {
+                        annotations: chartAnnotations
+                    }
+                }
             }
         });
     });
@@ -192,62 +275,100 @@ function fetchAndUpdate() {
         })
         .catch(err => console.error(err));
 }
-// ==================== MAIN CHART ====================
+// ==================== MAIN TREND CHART ====================
 function initMainChart() {
     const ctx = document.getElementById('mainChart');
+    if (!ctx) return;
     mainChart = new Chart(ctx, {
         type: 'line',
         data: { labels: [], datasets: [] },
         options: {
             responsive: true,
-            plugins: { legend: { position: 'top' } },
-            scales: { y: { beginAtZero: false } }
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: { 
+                legend: { position: 'top' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed.y !== null) {
+                                label += context.parsed.y;
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: { 
+                y: { 
+                    beginAtZero: true,
+                    title: { display: true, text: 'Nilai Rata-rata' }
+                },
+                x: {
+                    title: { display: true, text: 'Waktu' }
+                }
+            }
         }
     });
 }
 
-function updateMainChart() {
+function fetchTrendData() {
     if (!mainChart) return;
-    if (!allSensors || allSensors.length === 0) return;
+    
+    const filter = document.getElementById('chartFilter').value;
+    let url = `/api/v1/sensor-trend?filter=${filter}`;
 
-    const days = 7;
-    const labels = Array.from({ length: days }, (_, i) => `Hari-${i + 1}`);
-
-    const datasets = allSensors.map((sensor, index) => {
-        const data = [];
-
-        for (let i = 0; i < days; i++) {
-            let value = 0;
-            switch (sensor.type) {
-                case 'ntu':
-                    value = Math.floor(Math.random() * 15);
-                    break;
-                case 'ph':
-                    value = Math.floor(Math.random() * 15);
-                    break;
-                case 'temperature':
-                    value = 23 + Math.floor(Math.random() * 37);
-                    break;
-                default:
-                    value = Math.floor(Math.random() * 20);
-            }
-            data.push(value);
+    // Append custom dates if filter is custom
+    if (filter === 'custom') {
+        const start = document.getElementById('customStartDate').value;
+        const end = document.getElementById('customEndDate').value;
+        
+        if (!start || !end) {
+            alert('Mohon pilih tanggal awal dan akhir.');
+            return;
+        }
+        
+        if (new Date(start) > new Date(end)) {
+            alert('Tanggal awal tidak boleh lebih besar dari tanggal akhir.');
+            return;
         }
 
-        return {
-            label: sensor.nama || `Sensor ${index + 1}`,
-            data: data,
-            borderColor: chartColors[index % chartColors.length],
-            backgroundColor: 'rgba(0,0,0,0)',
-            borderWidth: 2,
-            tension: 0.3,
-            fill: false
-        };
-    });
+        url += `&start_date=${start}&end_date=${end}`;
+    }
+    
+    fetch(url)
+        .then(res => res.json())
+        .then(res => {
+            if (res.status !== 'success') return;
+            
+            // Format datasets untuk chart js
+            const datasets = res.datasets.map((sensor, index) => {
+                return {
+                    label: sensor.label,
+                    data: sensor.data,
+                    borderColor: chartColors[index % chartColors.length],
+                    backgroundColor: chartColors[index % chartColors.length] + '20',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: false,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    spanGaps: true // Penting jika ada data kosong (null) agar garis tersambung
+                };
+            });
 
-    mainChart.data.labels = labels;
-    mainChart.data.datasets = datasets;
-    mainChart.update();
+            mainChart.data.labels = res.labels;
+            mainChart.data.datasets = datasets;
+            mainChart.update();
+        })
+        .catch(err => console.error('Error fetching trend data:', err));
 }
 </script>
 @endsection

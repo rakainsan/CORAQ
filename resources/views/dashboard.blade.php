@@ -36,7 +36,7 @@
         <!-- Waste Status Section -->
         <div>
             <h2 class="text-2xl md:text-3xl font-bold text-teal-700 mb-4 md:mb-6">
-                Status Limbah
+                Status Limbah Akhir (Bak 4)
             </h2>
 
             <!-- Status Card -->
@@ -46,53 +46,47 @@
 
                     <div>
                         <!-- STATUS -->
-                        <h3 class="text-4xl md:text-7xl font-bold text-orange-600 mb-2">
+                        <h3 class="text-4xl md:text-7xl font-bold mb-2 {{ $color === 'red' ? 'text-red-600' : ($color === 'yellow' ? 'text-yellow-500' : 'text-green-600') }}">
                             {{ $status }}
                         </h3>
 
-                        <p class="text-gray-600">
-                            Status limbah berdasarkan data sensor terbaru
+                        <p class="text-gray-600 mb-4">
+                            Status limbah berdasarkan data sensor Bak 4 terbaru
                         </p>
+                        
+                        <!-- REKOMENDASI BOX -->
+                        <div class="p-3 mb-4 rounded-md border text-sm md:text-base font-medium
+                            {{ $color === 'red' ? 'bg-red-50 border-red-200 text-red-700' : 
+                              ($color === 'yellow' ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 
+                               'bg-green-50 border-green-200 text-green-700') }}">
+                            <i class="fas fa-info-circle mr-2"></i> <strong>Rekomendasi:</strong> {{ $recommendation }}
+                        </div>
                     </div>
 
-                    <a href="{{ route('monitoring') }}"
-                        class="mt-4 md:mt-0 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-md text-sm transition">
-                        Lihat Monitoring
-                    </a>
+                    <div class="mt-4 md:mt-0 flex flex-col gap-2">
+                        <a href="{{ route('monitoring') }}"
+                            class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 text-center rounded-md text-sm transition">
+                            Lihat Monitoring
+                        </a>
+                    </div>
 
                 </div>
 
-                <!-- SENSOR DATA -->
+                <!-- SENSOR DATA (Dynamic Bak 4) -->
                 <div class="mt-6 pt-4 border-t border-gray-200">
-
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-gray-700">
-
-                        <!-- PH -->
-                        <div class="bg-gray-50 p-4 rounded-md">
-                            <p class="text-sm text-gray-500">pH Air</p>
-                            <p class="text-xl font-semibold">
-                                {{ $ph->value ?? '-' }}
-                            </p>
-                        </div>
-
-                        <!-- TURBIDITY -->
-                        <div class="bg-gray-50 p-4 rounded-md">
-                            <p class="text-sm text-gray-500">Turbidity</p>
-                            <p class="text-xl font-semibold">
-                                {{ $turbidity->value ?? '-' }}
-                            </p>
-                        </div>
-
-                        <!-- TEMPERATURE -->
-                        <div class="bg-gray-50 p-4 rounded-md">
-                            <p class="text-sm text-gray-500">Temperature</p>
-                            <p class="text-xl font-semibold">
-                                {{ $temperature->value ?? '-' }} °C
-                            </p>
-                        </div>
-
+                        @foreach($latestSensors as $sensor)
+                            <div class="bg-gray-50 p-4 rounded-md">
+                                <p class="text-sm text-gray-500">{{ $sensor->nama }}</p>
+                                <p class="text-xl font-semibold">
+                                    {{ $sensor->value }} 
+                                    <span class="text-sm font-normal text-gray-400">
+                                        @if($sensor->type == 'temperature') °C @elseif($sensor->type == 'turbidity') NTU @endif
+                                    </span>
+                                </p>
+                            </div>
+                        @endforeach
                     </div>
-
                 </div>
 
                 <!-- LAST UPDATE -->
