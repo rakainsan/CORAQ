@@ -10,7 +10,10 @@
 
         <!-- Main Content -->
         <main class="flex-1 p-4 md:p-6 overflow-auto">
-            <h1 class="text-2xl md:text-3xl font-bold text-teal-700 mb-6 text-center">HISTORY</h1>
+            <h1 class="page-heading">
+                <span class="accent-orange">Riwayat</span>
+                <span class="accent-teal">Data Sensor</span>
+            </h1>
 
             <!-- History Data Sensor Section -->
             <div class="bg-white rounded-lg shadow-md p-4 md:p-6 mb-6">

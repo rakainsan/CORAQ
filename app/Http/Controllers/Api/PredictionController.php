@@ -3,55 +3,64 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\ProductionLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class PredictionController extends Controller
 {
-    public function predict(Request $request)
+    protected $mlApi;
+
+    public function __construct()
     {
-        $validated = $request->validate([
-            'month' => 'required|string',
-            'day_in_a_week' => 'required|integer|between:1,7',
-            'n_fabric' => 'required|integer|min:1'
+        $this->mlApi = env('ML_API_URL', 'http://202.155.90.7:5000');
+    }
+
+public function predict(Request $request)
+{
+    $request->validate([
+        'event_lag1'     => 'required|numeric',
+        'event_lag2'     => 'required|numeric',
+        'event_lag3'     => 'required|numeric',
+        'jumlah_kain'    => 'nullable|numeric',
+        'panjang_kain_m' => 'nullable|numeric',
+    ]);
+
+    $events = [
+        (float) $request->event_lag3,
+        (float) $request->event_lag2,
+        (float) $request->event_lag1,
+    ];
+
+    $mlApi = env('ML_API_URL', 'http://202.155.90.7:5000');
+
+    $singleRes = \Illuminate\Support\Facades\Http::timeout(30)
+        ->post("{$mlApi}/predict", [
+            'events'         => $events,
+            'jumlah_kain'    => (float) ($request->jumlah_kain ?? 0),
+            'panjang_kain_m' => (float) ($request->panjang_kain_m ?? 0),
+            'source'         => 'Laravel CORAK',
         ]);
 
-        // Prediksi sederhana berdasarkan rata-rata historis
-        $prediction = $this->simplePredict($validated);
-
-        return response()->json([
-            'prediction' => $prediction,
-            'accuracy' => 0.85 // Nilai dummy akurasi
+    $rollingRes = \Illuminate\Support\Facades\Http::timeout(30)
+        ->post("{$mlApi}/predict/rolling", [
+            'events' => $events,
+            'days'   => 7,
         ]);
+
+    if ($singleRes->failed() || $rollingRes->failed()) {
+        return response()->json(['message' => 'Gagal menghubungi ML API.'], 502);
     }
 
-    private function simplePredict($data)
-    {
-        $avg = ProductionLog::where('month', $data['month'])
-            ->where('day_in_a_week', $data['day_in_a_week'])
-            ->avg('total_wide');
+    $single  = $singleRes->json();
+    $rolling = $rollingRes->json();
 
-        // Faktor koreksi berdasarkan jumlah fabric
-        $fabricFactor = $data['n_fabric'] / 100; // Normalisasi ke 100 fabric
-
-        return $avg ? round($avg * $fabricFactor) : 8000;
-    }
-
-    public function history()
-    {
-        $predictions = ProductionLog::select('production_date', 'total_wide as actual', 'month', 'day_in_a_week')
-            ->latest()
-            ->take(30)
-            ->get()
-            ->map(function ($item) {
-                $item->predicted = $this->simplePredict([
-                    'month' => $item->month,
-                    'day_in_a_week' => $item->day_in_a_week,
-                    'n_fabric' => 100 // Default
-                ]);
-                return $item;
-            });
-
-        return response()->json($predictions);
-    }
+    // Pure proxy — tidak ada transformasi sama sekali
+    return response()->json([
+        'svr'           => $single['svr']           ?? null,
+        'ocsvm'         => $single['ocsvm']         ?? null,
+        'rekomendasi'   => $single['rekomendasi']   ?? null,
+        'telegram_sent' => $single['telegram_sent'] ?? false,
+        'forecasts'     => $rolling['forecasts']    ?? [],
+    ]);
+}
 }

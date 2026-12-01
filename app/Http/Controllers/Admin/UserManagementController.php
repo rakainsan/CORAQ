@@ -28,13 +28,13 @@ class UserManagementController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string|max:255|unique:users',
-           
+            'email'    => 'required|email|unique:users',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
         User::create([
             'username' => $validated['username'],
-            
+            'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => 'pemilik_industri'
         ]);

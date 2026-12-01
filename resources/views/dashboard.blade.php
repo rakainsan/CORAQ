@@ -16,9 +16,9 @@
 
         <!-- Welcome Section -->
         <div class="mb-6 md:mb-10">
-            <h1 class="text-3xl md:text-6xl font-bold">
-                <span class="text-orange-600">Selamat Datang</span><br>
-                <span class="text-teal-600">di CORAQ</span>
+            <h1 class="page-heading">
+                <span class="accent-orange">Selamat Datang</span><br>
+                <span class="accent-teal">di CORAQ</span>
             </h1>
 
             <div class="bg-white p-4 md:p-6 rounded-lg shadow-md mt-4">

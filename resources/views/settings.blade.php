@@ -9,9 +9,9 @@
 
         <!-- Main Content -->
         <main class="flex-1 p-8 overflow-auto">
-            <h1 class="text-6xl font-bold mb-10">
-                <span class="text-orange-600">Pengaturan</span><br>
-                <span class="text-teal-600">Akun</span>
+            <h1 class="page-heading">
+                <span class="accent-orange">Pengaturan</span>
+                <span class="accent-teal">Sistem</span>
             </h1>
 
             @if (session('success'))

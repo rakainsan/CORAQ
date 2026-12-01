@@ -22,7 +22,6 @@
         box-shadow: 0 4px 20px rgba(0,0,0,0.1);
     }
 
-    /* Grid untuk sensor cards */
     .sensor-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -37,10 +36,13 @@
     @include('partials.sidebar')
 
     <main class="flex-1 p-8 overflow-auto">
-        <h1 class="text-4xl font-bold text-teal-600 mb-10 text-center">Monitoring Sensor CORAQ</h1>
+        <h1 class="page-heading">
+            <span class="accent-orange">Monitoring</span>
+            <span class="accent-teal">Sensor CORAQ</span>
+        </h1>
 
         <section class="mb-12">
-            <h2 class="text-2xl font-bold text-orange-600 mb-6">Bak 1</h2>
+            <h2 class="text-2xl font-bold text-teal-600 mb-6">Bak 1</h2>
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($bak1Sensors as $sensor)
                     <div class="sensor-card">
@@ -64,7 +66,7 @@
         </section>
 
         <section class="mb-12">
-            <h2 class="text-2xl font-bold text-orange-600 mb-6">Bak 4</h2>
+            <h2 class="text-2xl font-bold text-teal-600 mb-6">Bak 4</h2>
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($bak4Sensors as $sensor)
                     <div class="sensor-card">
